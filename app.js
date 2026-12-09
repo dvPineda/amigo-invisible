@@ -229,13 +229,18 @@ async function confirmPerson(name) {
 async function chooseBan(giver) {
   state.giver = giver;
   state.ban = null;
-  let options;
+  let options, excluded;
   try {
-    options = await rpc('ban_options', { p_family_code: familyCode(), p_year: YEAR, p_giver: giver });
+    [options, excluded] = await Promise.all([
+      rpc('ban_options', { p_family_code: familyCode(), p_year: YEAR, p_giver: giver }),
+      rpc('exclusions', { p_family_code: familyCode(), p_giver: giver }),
+    ]);
   } catch (e) {
     return showError(e, () => chooseBan(giver));
   }
   if (!options.length) return startGifts(true);
+  $('#ban-excluded-list').replaceChildren(...excluded.map((name) => el('li', 'chip locked', name)));
+  $('#ban-excluded').hidden = !excluded.length;
   $('#ban-list').replaceChildren(...options.map((name) => {
     const card = nameCard(name);
     card.setAttribute('aria-pressed', 'false');

@@ -271,6 +271,11 @@ main { position: relative; z-index: 1; flex: 1; display: flex; flex-direction: c
 .chip .done { color: var(--magic); font-weight: 700; }
 .chip[aria-pressed="true"] { background: var(--wax); border-color: var(--wax); color: var(--parch); box-shadow: 0 3px 0 #6E1218; }
 .chip[aria-pressed="true"]::before { content: '✦'; color: var(--flame); }
+/* Already excluded (parents <-> kids): shown on the ban screen, not tappable. */
+.excluded { margin-top: 18px; padding-top: 14px; border-top: 2px dashed rgb(59 35 20 / .2); }
+ul.chips { list-style: none; margin: 0; padding: 0; }
+.chip.locked { background: rgb(59 35 20 / .05); border: 2px dashed rgb(59 35 20 / .35); color: rgb(59 35 20 / .75); box-shadow: none; cursor: default; }
+.chip.locked::before { content: '🔒' / ''; font-size: 15px; }
 .legend { margin-top: 12px; font-size: 15px; color: rgb(59 35 20 / .75); }
 .legend span { color: #2F8F7E; font-weight: 700; }
 
