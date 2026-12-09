@@ -472,5 +472,18 @@ function initAdmin() {
 
 // ---------------------------------------------------------------- start
 
+// A saved card is stale once the organizer resets that person or the whole round (e.g. after test draws).
+async function dropStaleResult() {
+  const r = savedResult();
+  if (!r || !familyCode()) return;
+  try {
+    const people = await rpc('people', { p_family_code: familyCode(), p_year: YEAR });
+    if (people.some((p) => p.name === r.giver && !p.has_drawn)) {
+      localStorage.removeItem(KEY_RESULT);
+      goHome();
+    }
+  } catch { /* offline: keep the card */ }
+}
+
 if (hash.has('admin')) initAdmin();
-else goHome();
+else { goHome(); dropStaleResult(); }
