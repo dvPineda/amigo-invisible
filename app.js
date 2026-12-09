@@ -1,0 +1,471 @@
+import { SUPABASE_URL, SUPABASE_ANON_KEY, YEAR, BUDGET, ORGANIZER, EVENT_DATE, EVENT_PLACE } from './config.js';
+import * as music from './music.js';
+
+const $ = (sel) => document.querySelector(sel);
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)');
+
+const KEY_CODE = 'ai-family-code';
+const KEY_RESULT = 'ai-result';
+const KEY_MUSIC = 'ai-music';
+const TITLES = /^(tito|tita|primo|prima|abuelo|abuela)$/i;
+// [box, lid, ribbon]
+const GIFT_COLORS = [
+  ['#C8323C', '#E0525A', '#FFC93C'], ['#2F6B4F', '#3F8A66', '#FCEFD2'], ['#6B3FA0', '#8556BF', '#8FF0E0'],
+  ['#F2B447', '#FFD46E', '#C8323C'], ['#2B5DA8', '#3F75C4', '#FFC93C'], ['#D24A14', '#F26A22', '#FCEFD2'],
+];
+const SVG_NS = 'http://www.w3.org/2000/svg';
+
+// ---------------------------------------------------------------- family code from the link
+
+const hash = new URLSearchParams(location.hash.slice(1));
+if (hash.get('k')) {
+  localStorage.setItem(KEY_CODE, hash.get('k'));
+  history.replaceState(null, '', location.pathname + location.search);  // keep it out of screenshots
+}
+const familyCode = () => localStorage.getItem(KEY_CODE);
+addEventListener('hashchange', () => location.reload());
+
+// ---------------------------------------------------------------- backend
+
+async function rpc(fn, args) {
+  let res;
+  try {
+    res = await fetch(`${SUPABASE_URL}/rest/v1/rpc/${fn}`, {
+      method: 'POST',
+      headers: { apikey: SUPABASE_ANON_KEY, 'Content-Type': 'application/json' },
+      body: JSON.stringify(args),
+    });
+  } catch {
+    throw new Error('network');
+  }
+  const body = await res.json().catch(() => null);
+  if (!res.ok) throw new Error(body?.message || 'network');
+  return body;
+}
+
+// ---------------------------------------------------------------- helpers
+
+function el(tag, className, text) {
+  const e = document.createElement(tag);
+  if (className) e.className = className;
+  if (text != null) e.textContent = text;
+  return e;
+}
+
+function show(id) {
+  document.querySelectorAll('.screen').forEach((s) => { s.hidden = s.id !== id; });
+  scrollTo(0, 0);
+  [...document.querySelectorAll(`#${id} h1`)].find((h) => h.getClientRects().length)?.focus({ preventScroll: true });
+}
+
+function initial(name) {
+  const words = name.split(' ').filter((w) => !TITLES.test(w));
+  return (words[0] || name)[0].toUpperCase();
+}
+
+// Name chip, used for "who" and "ban".
+function nameCard(name) {
+  const b = el('button', 'chip', name);
+  b.type = 'button';
+  b.dataset.name = name;
+  return b;
+}
+
+// ---------------------------------------------------------------- music (off unless the person turns it on)
+
+function setMusic(on) {
+  localStorage.setItem(KEY_MUSIC, on ? '1' : '0');
+  document.querySelectorAll('[data-music]').forEach((b) => b.setAttribute('aria-pressed', String(on)));
+  if (on) music.start(); else music.stop();
+}
+document.querySelectorAll('[data-music]').forEach((b) => {
+  b.addEventListener('click', () => setMusic(b.getAttribute('aria-pressed') !== 'true'));
+});
+if (localStorage.getItem(KEY_MUSIC) === '1') {
+  // Browsers block sound until a tap, so resume on the first one.
+  document.querySelectorAll('[data-music]').forEach((b) => b.setAttribute('aria-pressed', 'true'));
+  addEventListener('pointerdown', () => { if (localStorage.getItem(KEY_MUSIC) === '1') music.start(); }, { once: true, capture: true });
+}
+
+function savedResult() {
+  try {
+    const r = JSON.parse(localStorage.getItem(KEY_RESULT));
+    return r?.year === YEAR ? r : null;
+  } catch {
+    return null;
+  }
+}
+
+// Bottom sheet confirm. Resolves true only on "yes" (and the typed word, if asked).
+function ask(content, { yes = 'Sí', no = 'No', typed = null, seal = null, lead = null, note = null } = {}) {
+  const dlg = $('#sheet');
+  const input = $('#sheet-input');
+  $('#sheet-text').replaceChildren(content);
+  $('#sheet-text').classList.toggle('big', !!seal);
+  $('#sheet-seal').textContent = seal ?? '';
+  $('#sheet-seal').hidden = !seal;
+  $('.sheet-body').classList.toggle('has-seal', !!seal);
+  $('#sheet-lead').textContent = lead ?? '';
+  $('#sheet-lead').hidden = !lead;
+  $('#sheet-note').textContent = note ?? '';
+  $('#sheet-note').hidden = !note;
+  $('#sheet-yes').textContent = yes;
+  $('#sheet-no').textContent = no;
+  $('#sheet-field').hidden = !typed;
+  input.value = '';
+  dlg.returnValue = '';
+  dlg.showModal();
+  if (typed) input.focus();
+  return new Promise((resolve) => {
+    dlg.addEventListener('close', () => {
+      resolve(dlg.returnValue === 'yes' && (!typed || input.value.trim().toUpperCase() === typed));
+    }, { once: true });
+  });
+}
+$('#sheet').addEventListener('click', (e) => { if (e.target === e.currentTarget) e.currentTarget.close(); });
+
+// ---------------------------------------------------------------- state
+
+const state = { giver: null, ban: null };
+
+// ---------------------------------------------------------------- errors
+
+function showError(err, retry) {
+  const kind = err?.message;
+  const go = { label: 'Volver al inicio', action: goHome };
+  let title = '¡Vaya! Algo ha salido mal';
+  let text = `Avisa a ${ORGANIZER} para que lo arregle.`;
+  if (kind === 'network') {
+    title = '¡Uy! Se ha apagado la chispa';
+    text = 'No hemos podido hablar con la chimenea. Revisa que tienes internet y vuelve a intentarlo.';
+    if (retry) Object.assign(go, { label: 'Reintentar', action: retry });
+  } else if (kind === 'already_drawn') {
+    title = '¡Este nombre ya tiene amigo invisible!';
+    text = `Si eres tú y has perdido tu carta, pídele a ${ORGANIZER} que te la reinicie.`;
+    Object.assign(go, { label: 'Volver a los nombres', action: loadPeople });
+  } else if (kind === 'bad_code') {
+    title = '¡Falta la llave mágica!';
+    text = 'Abre el enlace que te mandaron por WhatsApp.';
+  } else {
+    console.error(err);
+  }
+  $('#error-title').textContent = title;
+  $('#error-text').textContent = text;
+  $('#btn-error').textContent = go.label;
+  $('#btn-error').onclick = go.action;
+  show('error');
+}
+
+// ---------------------------------------------------------------- 1. welcome
+
+function goHome() {
+  const r = savedResult();
+  $('#welcome-new').hidden = !!r;
+  $('#welcome-saved').hidden = !r;
+  if (r) {
+    $('#saved-giver').textContent = r.giver;
+    $('#saved-seal').textContent = initial(r.giver);
+  }
+  show('welcome');
+}
+
+$('#btn-start').addEventListener('click', loadPeople);
+$('#btn-other').addEventListener('click', loadPeople);
+$('#btn-saved').addEventListener('click', () => {
+  const r = savedResult();
+  if (r) showResult(r.giver, r.receiver);
+});
+
+// ---------------------------------------------------------------- 2. who are you?
+
+async function loadPeople() {
+  if (!familyCode()) return showError(new Error('bad_code'));
+  const btn = $('#btn-start');
+  btn.disabled = true;
+  try {
+    renderPeople(await rpc('people', { p_family_code: familyCode(), p_year: YEAR }));
+    show('who');
+  } catch (e) {
+    showError(e, loadPeople);
+  } finally {
+    btn.disabled = false;
+  }
+}
+
+function renderPeople(people) {
+  const families = [...new Set(people.map((p) => p.family))];
+  $('#people').replaceChildren(...families.map((fam, i) => {
+    const group = el('div', `family fam-${i}`);
+    const list = el('div', 'chips');
+    for (const p of people.filter((x) => x.family === fam)) {
+      const card = nameCard(p.name);
+      if (p.has_drawn) {
+        card.disabled = true;
+        const done = el('span', 'done', '✓');
+        done.setAttribute('aria-hidden', 'true');
+        card.prepend(done);
+        card.append(el('span', 'sr-only', ' (ya tiene amigo invisible)'));
+      } else {
+        card.addEventListener('click', () => confirmPerson(p.name));
+      }
+      list.append(card);
+    }
+    group.append(el('h2', null, fam), list);
+    return group;
+  }));
+}
+
+async function confirmPerson(name) {
+  const ok = await ask(`¿Eres ${name}?`, {
+    yes: '¡Sí, soy yo!', no: 'No, me he equivocado', seal: initial(name),
+    lead: 'Vas a sacar el amigo invisible de…', note: 'Solo se puede sacar una vez, ¡así que asegúrate!',
+  });
+  if (ok) chooseBan(name);
+}
+
+// ---------------------------------------------------------------- 3. optional ban
+
+async function chooseBan(giver) {
+  state.giver = giver;
+  state.ban = null;
+  let options;
+  try {
+    options = await rpc('ban_options', { p_family_code: familyCode(), p_year: YEAR, p_giver: giver });
+  } catch (e) {
+    return showError(e, () => chooseBan(giver));
+  }
+  if (!options.length) return startGifts(true);
+  $('#ban-list').replaceChildren(...options.map((name) => {
+    const card = nameCard(name);
+    card.setAttribute('aria-pressed', 'false');
+    card.addEventListener('click', () => selectBan(name));
+    return card;
+  }));
+  selectBan(null);
+  show('ban');
+}
+
+function selectBan(name) {
+  state.ban = name;
+  document.querySelectorAll('#ban-list .chip').forEach((c) => {
+    c.setAttribute('aria-pressed', String(c.dataset.name === name));
+  });
+  $('#ban-name').textContent = name ?? '';
+  $('#ban-who').textContent = name ?? '';
+  $('#btn-no-ban').hidden = !!name;
+  $('#ban-chosen').hidden = !name;
+}
+
+$('#btn-no-ban').addEventListener('click', () => { state.ban = null; startGifts(); });
+$('#btn-ban-change').addEventListener('click', () => selectBan(null));
+$('#btn-ban-ok').addEventListener('click', () => startGifts());
+
+// ---------------------------------------------------------------- 3b. the spell, 4. pick a gift
+
+async function startGifts(noBanNeeded = false) {
+  $('#spell-lead').textContent = noBanNeeded
+    ? 'Esta vez no hace falta librarse de nadie. ¡La chimenea mezcla los nombres!'
+    : 'La chimenea está mezclando los nombres…';
+  show('spell');
+  await sleep(1800);
+  renderGifts();
+}
+
+function giftSvg() {
+  const svg = document.createElementNS(SVG_NS, 'svg');
+  svg.setAttribute('viewBox', '0 0 64 64');
+  svg.setAttribute('aria-hidden', 'true');
+  for (const [id, cls] of [['i-gift-box', null], ['i-gift-lid', 'lid']]) {
+    const use = document.createElementNS(SVG_NS, 'use');
+    use.setAttribute('href', `#${id}`);
+    if (cls) use.setAttribute('class', cls);
+    svg.append(use);
+  }
+  return svg;
+}
+
+function renderGifts() {
+  $('#gifts-title').replaceChildren('¡Elige un ', el('span', null, 'regalo'), '!');
+  $('#gifts-hint').textContent = 'Toca uno para abrirlo';
+  $('#gift-grid').replaceChildren(...GIFT_COLORS.map(([box, lid, rib], i) => {
+    const b = el('button', 'gift');
+    b.type = 'button';
+    b.setAttribute('aria-label', `Regalo ${i + 1}`);
+    b.style.cssText = `--box:${box};--lid:${lid};--rib:${rib};--i:${i}`;
+    b.append(giftSvg());
+    b.addEventListener('click', () => openGift(b));
+    return b;
+  }));
+  show('gifts');
+}
+
+async function openGift(box) {
+  document.querySelectorAll('.gift').forEach((b) => {
+    b.disabled = true;
+    if (b !== box) b.classList.add('dim');
+  });
+  box.classList.add('shake');
+  $('#gifts-title').replaceChildren('¡', el('span', null, 'Abriendo'), '…!');
+  $('#gifts-hint').textContent = '¡Que no mire nadie!';
+  let receiver;
+  try {
+    // The box is just for fun: the server picks. At least 1.2 s of suspense.
+    [receiver] = await Promise.all([
+      rpc('draw', { p_family_code: familyCode(), p_year: YEAR, p_giver: state.giver, p_ban: state.ban }),
+      sleep(1200),
+    ]);
+  } catch (e) {
+    return showError(e, renderGifts);
+  }
+  localStorage.setItem(KEY_RESULT, JSON.stringify({ year: YEAR, giver: state.giver, receiver }));
+  box.classList.replace('shake', 'open');
+  if (!reduceMotion.matches) {
+    await sleep(400);
+    const colors = ['#FFC93C', '#C8323C', '#8FF0E0', '#2F6B4F', '#FF7A2F', '#FCEFD2'];
+    window.confetti?.({ particleCount: 150, spread: 100, origin: { y: 0.6 }, colors });
+    setTimeout(() => window.confetti?.({ particleCount: 80, spread: 140, origin: { y: 0.4 }, colors }), 300);
+  }
+  showResult(state.giver, receiver);
+}
+
+// ---------------------------------------------------------------- result
+
+function showResult(giver, receiver) {
+  $('#result-giver').textContent = giver;
+  $('#result-seal').textContent = initial(giver);
+  $('#result-name').textContent = receiver;
+  $('#result-budget').textContent = `Máx. ${BUDGET} €`;
+  $('#result-date').textContent = EVENT_DATE;
+  $('#result-date-box').hidden = !EVENT_DATE;
+  $('#result-place').textContent = EVENT_PLACE;
+  $('#result-place-box').hidden = !EVENT_PLACE;
+  show('result');
+  const live = $('#live');
+  live.textContent = '';
+  setTimeout(() => { live.textContent = `${giver}, tu amigo invisible es ${receiver}`; }, 100);
+}
+
+$('#btn-ok').addEventListener('click', () => {
+  $('#live').textContent = '';
+  goHome();
+});
+
+// ---------------------------------------------------------------- admin (#admin)
+
+let adminKey = null;  // memory only, never stored
+let adminCode = null;
+let report = null;
+
+const CHECKS = [
+  ['givers_unique', 'Nadie regala dos veces'],
+  ['receivers_unique', 'Nadie recibe dos regalos'],
+  ['no_self_draw', 'Nadie se ha tocado a sí mismo'],
+  ['exclusions_respected', 'Padres e hijos no se tocan'],
+  ['bans_respected', 'Se respeta a quien se han librado'],
+  ['everyone_gives_and_receives', 'Todos dan y reciben un regalo'],
+];
+
+function adminMsg(text) { $('#admin-msg').textContent = text; }
+
+async function adminCall(fn, extra = {}) {
+  try {
+    return await rpc(fn, { p_family_code: adminCode, p_admin_key: adminKey, p_year: YEAR, ...extra });
+  } catch (e) {
+    const msgs = { network: 'Ups, no hay conexión', bad_code: 'Código familiar incorrecto', bad_key: 'Clave incorrecta' };
+    adminMsg(msgs[e.message] ?? `Error: ${e.message}`);
+    throw e;
+  }
+}
+
+async function adminLoad() {
+  report = await adminCall('admin_report');
+  adminMsg('');
+  $('#admin-login').hidden = true;
+  $('#admin-panel').hidden = false;
+  renderChecks();
+  renderPairs(false);
+  const givers = report.pairs.map((p) => p.giver).sort((a, b) => a.localeCompare(b, 'es'));
+  $('#reset-who').replaceChildren(...givers.map((g) => el('option', null, g)));
+  $('#btn-reset-one').disabled = !givers.length;
+}
+
+const BADGES = { ok: '✓', wait: '…', fail: '✕' };
+
+function checkRow(kind, status, label, detail) {
+  const li = el('li');
+  const i = el('span', `badge ${kind}`, BADGES[kind]);
+  i.setAttribute('aria-hidden', 'true');
+  li.append(i, el('span', null, label), el('span', 'sr-only', ` (${status})`));
+  if (detail) li.append(el('span', 'detail', detail));
+  return li;
+}
+
+function renderChecks() {
+  const c = report.checks;
+  const dc = c.drawn_count;
+  const broken = CHECKS.some(([key]) => c[key].ok === false);
+  const offenders = (v) => (v || []).map((o) => (typeof o === 'string' ? o : `${o.giver} → ${o.receiver}`)).join(', ');
+  const rows = [
+    c.all_ok ? checkRow('ok', 'correcto', 'Todo correcto')
+      : broken ? checkRow('fail', 'falla', 'Hay un problema')
+      : checkRow('wait', 'pendiente', 'Todo bien por ahora, faltan personas'),
+    checkRow(dc.ok ? 'ok' : 'wait', dc.ok ? 'completo' : 'pendiente', `Han sacado: ${dc.count} / ${dc.total}`,
+      dc.missing.length ? `Faltan: ${dc.missing.join(', ')}` : ''),
+    ...CHECKS.map(([key, label]) => {
+      const v = c[key];
+      if (v.ok === null) return checkRow('wait', 'pendiente', label, 'Cuando todos hayan sacado');
+      return checkRow(v.ok ? 'ok' : 'fail', v.ok ? 'correcto' : 'falla', label,
+        v.ok ? '' : offenders(v.offenders) || offenders(v.missing_receivers));
+    }),
+  ];
+  rows[0].classList.add('total');
+  $('#checks').replaceChildren(...rows);
+}
+
+function renderPairs(visible) {
+  $('#pairs').hidden = !visible;
+  $('#btn-pairs').textContent = visible ? 'Ocultar parejas' : 'Mostrar parejas (¡spoiler!)';
+  $('#pairs tbody').replaceChildren(...(visible ? report.pairs : []).map((p) => {
+    const tr = el('tr');
+    tr.append(el('td', null, p.giver), el('td', null, p.receiver), el('td', null, p.ban ?? '—'));
+    return tr;
+  }));
+}
+
+function initAdmin() {
+  $('#admin-code-field').hidden = !!familyCode();
+  $('#admin-login').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    adminCode = familyCode() || $('#admin-code').value.trim();
+    adminKey = $('#admin-key').value;
+    $('#admin-key').value = '';
+    await adminLoad().catch(() => {});
+  });
+  $('#btn-refresh').addEventListener('click', () => adminLoad().catch(() => {}));
+  $('#btn-pairs').addEventListener('click', async () => {
+    if (!$('#pairs').hidden) return renderPairs(false);
+    const ok = await ask('¿Seguro? Verás quién regala a quién, también tu propio amigo invisible.',
+      { yes: 'Mostrar', no: 'Cancelar' });
+    if (ok) renderPairs(true);
+  });
+  $('#btn-reset-one').addEventListener('click', async () => {
+    const who = $('#reset-who').value;
+    if (!who) return;
+    const q = document.createDocumentFragment();
+    q.append('¿Borrar el sorteo de ', el('strong', null, who), '? Podrá volver a sacar.');
+    if (!(await ask(q, { yes: 'Borrar', no: 'Cancelar' }))) return;
+    await adminCall('admin_reset_person', { p_giver: who }).then(adminLoad).catch(() => {});
+  });
+  $('#btn-reset-all').addEventListener('click', async () => {
+    const ok = await ask(`Escribe REINICIAR para borrar todo el sorteo de ${YEAR}.`,
+      { yes: 'Borrar todo', no: 'Cancelar', typed: 'REINICIAR' });
+    if (ok) await adminCall('admin_reset_round').then(adminLoad).catch(() => {});
+  });
+  show('admin');
+}
+
+// ---------------------------------------------------------------- start
+
+if (hash.has('admin')) initAdmin();
+else goHome();

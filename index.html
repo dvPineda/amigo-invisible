@@ -1,0 +1,325 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#1B1340">
+  <meta name="robots" content="noindex">
+  <meta name="referrer" content="no-referrer">
+  <title>Amigo Invisible · Familia Bizcocho</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🎁</text></svg>">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&family=Grandstander:wght@800;900&family=Mountains+of+Christmas:wght@700&display=swap">
+  <link rel="stylesheet" href="styles.css">
+  <script defer src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.3/dist/confetti.browser.js"
+          integrity="sha384-/Ko/tqVwPYurnBe+Mj8WWw+39WmyOZn/kU+neqXn4hRxGI575k07mB/hIekAT51+"
+          crossorigin="anonymous"></script>
+  <script type="module" src="app.js"></script>
+</head>
+<body>
+  <!-- Shared icons -->
+  <svg width="0" height="0" class="sr-only" aria-hidden="true" focusable="false">
+    <symbol id="i-spark" viewBox="0 0 16 16"><path d="M8 0C8.8 5 11 7.2 16 8C11 8.8 8.8 11 8 16C7.2 11 5 8.8 0 8C5 7.2 7.2 5 8 0Z"/></symbol>
+    <symbol id="i-note" viewBox="0 0 20 20"><path d="M7 15.5V4.5L17 2.5V13.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><circle cx="5" cy="15.5" r="2.5"/><circle cx="15" cy="13.5" r="2.5"/></symbol>
+    <symbol id="i-flame" viewBox="0 0 60 90"><path d="M30 2C38 20 56 36 56 60C56 77 44 88 30 88C16 88 4 77 4 60C4 44 16 34 20 20C24 32 28 34 30 36C31 24 27 14 30 2Z" fill="#FF7A2F"/><path d="M30 24C36 38 46 48 46 64C46 76 39 84 30 84C21 84 14 76 14 64C14 52 22 46 25 36C27 44 29 46 30 48C31 40 28 32 30 24Z" fill="#FFB238"/><path d="M30 50C34 58 38 64 38 71C38 78 34 82 30 82C26 82 22 78 22 71C22 64 27 60 30 50Z" fill="#FFF1A8"/></symbol>
+    <symbol id="i-gift-box" viewBox="0 0 64 64"><rect x="8" y="28" width="48" height="32" rx="4" fill="var(--box)"/><rect x="28" y="28" width="8" height="32" fill="var(--rib)"/><circle cx="16" cy="40" r="2.5" fill="var(--rib)" opacity=".7"/><circle cx="46" cy="50" r="2.5" fill="var(--rib)" opacity=".7"/><circle cx="18" cy="53" r="1.8" fill="var(--rib)" opacity=".7"/></symbol>
+    <symbol id="i-gift-lid" viewBox="0 0 64 64"><rect x="4" y="18" width="56" height="13" rx="4" fill="var(--lid)"/><rect x="28" y="18" width="8" height="13" fill="var(--rib)"/><path d="M32 18C24 4 10 8 16 16C19 19 26 18 32 18Z" fill="var(--rib)"/><path d="M32 18C40 4 54 8 48 16C45 19 38 18 32 18Z" fill="var(--rib)"/><circle cx="32" cy="18" r="4" fill="var(--rib)"/><circle cx="32" cy="18" r="4" fill="#000" opacity=".2"/></symbol>
+  </svg>
+
+  <!-- Cozy room behind everything -->
+  <div class="room" aria-hidden="true">
+    <div class="room-inner">
+      <i class="star" style="--x:6%;--y:19%;--d:0s"></i>
+      <i class="star" style="--x:26%;--y:29%;--d:.6s"></i>
+      <i class="star" style="--x:50%;--y:15%;--d:1.2s"></i>
+      <i class="star" style="--x:90%;--y:38%;--d:1.8s"></i>
+      <i class="star" style="--x:12%;--y:47%;--d:.3s"></i>
+      <i class="star" style="--x:40%;--y:52%;--d:.9s"></i>
+      <i class="star" style="--x:80%;--y:58%;--d:1.5s"></i>
+      <i class="star" style="--x:56%;--y:35%;--d:2.1s"></i>
+      <i class="star" style="--x:20%;--y:65%;--d:.45s"></i>
+      <i class="star" style="--x:88%;--y:70%;--d:1.05s"></i>
+      <div class="window"><span class="moon"></span><span class="flakes"></span><span class="hill"></span></div>
+      <span class="candle" style="left:4%;top:110px;--d:0s"></span>
+      <span class="candle small" style="left:17%;top:220px;--d:.5s"></span>
+      <span class="candle" style="right:5%;top:270px;--d:.9s"></span>
+      <span class="candle small" style="left:5%;top:330px;--d:1.3s"></span>
+      <span class="candle small" style="right:7%;top:390px;--d:1.7s"></span>
+    </div>
+  </div>
+
+  <header class="topbar">
+    <p class="family-pill"><svg class="ico" aria-hidden="true"><use href="#i-spark"/></svg> Familia Bizcocho</p>
+    <button type="button" class="music" data-music aria-pressed="false">
+      <svg class="ico" aria-hidden="true"><use href="#i-note"/></svg>
+      Música
+      <span class="eq" aria-hidden="true"><i></i><i></i><i></i></span>
+    </button>
+  </header>
+
+  <div id="live" class="sr-only" aria-live="assertive" aria-atomic="true"></div>
+
+  <main>
+    <!-- 1. Welcome -->
+    <section id="welcome" class="screen">
+      <div id="welcome-new" class="stack">
+        <p class="kicker">✦ La chimenea mágica ✦</p>
+        <h1 class="title" tabindex="-1">Amigo <span>Invisible</span></h1>
+        <svg class="owl" viewBox="0 0 240 230" role="img" aria-labelledby="owl-title">
+          <title id="owl-title">Un búho alegre con gorro y bufanda de Navidad que trae una carta sellada</title>
+          <defs><clipPath id="scarf-clip"><path d="M60 160c26 16 94 16 120 0l2 15c-28 17-96 17-124 0z"/></clipPath></defs>
+          <ellipse cx="120" cy="218" rx="54" ry="7" fill="#0B0618" opacity=".35"/>
+          <g class="owl-spark" fill="#FFD86E">
+            <svg x="22" y="40" width="20" height="20" viewBox="0 0 16 16" overflow="visible" style="--d:0s"><use href="#i-spark" width="16" height="16"/></svg>
+            <svg x="204" y="24" width="16" height="16" viewBox="0 0 16 16" overflow="visible" style="--d:.7s"><use href="#i-spark" width="16" height="16"/></svg>
+            <svg x="212" y="112" width="18" height="18" viewBox="0 0 16 16" overflow="visible" style="--d:1.4s"><use href="#i-spark" width="16" height="16"/></svg>
+            <svg x="14" y="150" width="14" height="14" viewBox="0 0 16 16" overflow="visible" style="--d:2s"><use href="#i-spark" width="16" height="16"/></svg>
+          </g>
+          <g class="owl-float">
+            <ellipse cx="102" cy="206" rx="11" ry="5" fill="#FF9A3D"/>
+            <ellipse cx="138" cy="206" rx="11" ry="5" fill="#FF9A3D"/>
+            <g class="owl-wave">
+              <path d="M62 132C40 120 30 92 38 68C52 80 66 104 70 128Z" fill="#E9E1D2"/>
+              <path d="M48 92c6 6 12 14 16 24" stroke="#CDBFA8" stroke-width="3" fill="none" stroke-linecap="round"/>
+            </g>
+            <ellipse cx="120" cy="138" rx="66" ry="70" fill="#FFFDF7"/>
+            <ellipse cx="120" cy="156" rx="44" ry="46" fill="#FFF4DF"/>
+            <g stroke="#D8C5A3" stroke-width="3" fill="none" stroke-linecap="round">
+              <path d="M100 150q5 4 10 0"/><path d="M128 150q5 4 10 0"/><path d="M112 166q5 4 10 0"/>
+              <path d="M96 182q5 4 10 0"/><path d="M132 182q5 4 10 0"/><path d="M114 196q5 4 10 0"/>
+            </g>
+            <g class="owl-eyes">
+              <circle cx="96" cy="116" r="21" fill="#fff" stroke="#EADFC8" stroke-width="3"/>
+              <circle cx="144" cy="116" r="21" fill="#fff" stroke="#EADFC8" stroke-width="3"/>
+              <circle cx="98" cy="118" r="13" fill="#FFB627"/><circle cx="142" cy="118" r="13" fill="#FFB627"/>
+              <circle cx="99" cy="119" r="7" fill="#2A1A14"/><circle cx="141" cy="119" r="7" fill="#2A1A14"/>
+              <circle cx="95" cy="114" r="3.5" fill="#fff"/><circle cx="137" cy="114" r="3.5" fill="#fff"/>
+            </g>
+            <ellipse cx="78" cy="141" rx="9" ry="5.5" fill="#FF9AA2" opacity=".8"/>
+            <ellipse cx="162" cy="141" rx="9" ry="5.5" fill="#FF9AA2" opacity=".8"/>
+            <path d="M113 132h14l-7 11z" fill="#FF8A3D" stroke="#FF8A3D" stroke-width="3" stroke-linejoin="round"/>
+            <path d="M60 160c26 16 94 16 120 0l2 15c-28 17-96 17-124 0z" fill="#2F6B4F"/>
+            <g clip-path="url(#scarf-clip)" stroke="#C8323C" stroke-width="7">
+              <path d="M80 160l6 24M102 164v24M124 164v24M146 162v24M166 156l-6 24"/>
+            </g>
+            <g class="owl-tail">
+              <path d="M136 172l22-2 6 36-20 3z" fill="#2F6B4F"/>
+              <path d="M139 186l21-2 1 7-21 2z" fill="#C8323C"/>
+              <path d="M146 209l1 8M152 208l1 8M158 207l1 8" stroke="#2F6B4F" stroke-width="3" stroke-linecap="round"/>
+            </g>
+            <g transform="rotate(-12 196 170)">
+              <rect x="168" y="150" width="58" height="40" rx="5" fill="#FCEFD2" stroke="#E2C58E" stroke-width="2"/>
+              <path d="M169 152l28 21 28-21" fill="none" stroke="#E2C58E" stroke-width="2"/>
+              <circle cx="197" cy="173" r="8" fill="#C8323C"/><circle cx="197" cy="173" r="4" fill="#A3222B"/>
+            </g>
+            <path d="M178 128C198 136 204 160 192 182C180 172 172 152 172 134Z" fill="#E9E1D2"/>
+            <path d="M62 86C66 50 96 28 130 30C158 32 180 46 192 64C182 62 170 66 166 76L170 88Z" fill="#C8323C"/>
+            <path d="M88 58c10-8 22-12 34-12M82 74c14-8 30-12 46-10" stroke="#A3222B" stroke-width="3" fill="none" stroke-linecap="round" opacity=".6"/>
+            <rect x="56" y="78" width="120" height="20" rx="10" fill="#FCEFD2"/>
+            <circle class="owl-pom" cx="194" cy="64" r="13" fill="#FCEFD2"/>
+          </g>
+        </svg>
+        <p class="lead">¡La magia de la Navidad elige quién te toca!</p>
+        <button type="button" class="music-invite" data-music aria-pressed="false">
+          <svg class="ico note" aria-hidden="true"><use href="#i-note"/></svg>
+          <span class="invite-text"><span>¿Ponemos villancicos?</span><small>Suenan bajito mientras sorteas</small></span>
+          <span class="switch" aria-hidden="true"></span>
+        </button>
+        <button type="button" class="btn gold big" id="btn-start">¡Empezar la magia!</button>
+      </div>
+
+      <div id="welcome-saved" class="stack" hidden>
+        <p class="kicker">¡Hola otra vez!</p>
+        <h1 class="title small" tabindex="-1">Tu carta sigue <span>guardada</span></h1>
+        <div class="card sealed">
+          <span class="seal" id="saved-seal" aria-hidden="true"></span>
+          <p class="card-name" id="saved-giver"></p>
+          <p>Ya has sacado tu amigo invisible. Está escondido en este móvil, ¡solo para ti!</p>
+        </div>
+        <button type="button" class="btn gold big" id="btn-saved">Ver mi amigo invisible</button>
+        <button type="button" class="btn ghost big" id="btn-other">Soy otra persona</button>
+      </div>
+    </section>
+
+    <!-- 2. Who are you? -->
+    <section id="who" class="screen top" hidden>
+      <p class="steps"><span class="dots" aria-hidden="true"><i class="on"></i><i></i><i></i><i></i></span>Paso 1 de 4</p>
+      <h1 class="title small" tabindex="-1">¿Quién <span>eres</span>?</h1>
+      <p class="lead">Busca tu nombre y tócalo</p>
+      <div class="card">
+        <div id="people"></div>
+        <p class="legend"><span aria-hidden="true">✓</span> Ya ha sacado su amigo invisible</p>
+      </div>
+    </section>
+
+    <!-- 3. Optional ban -->
+    <section id="ban" class="screen top" hidden>
+      <p class="steps"><span class="dots" aria-hidden="true"><i class="on"></i><i class="on"></i><i></i><i></i></span>Paso 2 de 4</p>
+      <h1 class="title small" tabindex="-1">¿Quieres <span>librarte</span> de alguien?</h1>
+      <p class="lead">Elige a una persona que NO quieres que te toque. ¡Solo una! También puedes dejarlo a la suerte.</p>
+      <div class="card">
+        <p class="card-label">Elige a una persona</p>
+        <div id="ban-list" class="chips"></div>
+      </div>
+      <button type="button" class="btn gold big" id="btn-no-ban">¡No, que decida la magia!</button>
+      <div class="stack" id="ban-chosen" hidden>
+        <p class="chosen"><svg class="ico spin" aria-hidden="true"><use href="#i-spark"/></svg> <span>Has elegido a <span id="ban-who"></span></span></p>
+        <button type="button" class="btn ember big" id="btn-ban-ok">Librarme de <span id="ban-name"></span></button>
+        <button type="button" class="btn ghost big" id="btn-ban-change">Cambiar</button>
+      </div>
+    </section>
+
+    <!-- 3b. The spell (short pause before the gifts) -->
+    <section id="spell" class="screen" hidden>
+      <p class="steps"><span class="dots" aria-hidden="true"><i class="on"></i><i class="on"></i><i></i><i></i></span>Paso 2 de 4</p>
+      <h1 class="title small" tabindex="-1">¡Lanzando el <span>hechizo</span>!</h1>
+      <div class="magic" aria-hidden="true">
+        <span class="aura"></span><span class="ring"></span><span class="ring inner"></span>
+        <svg class="wand" viewBox="0 0 130 130"><g transform="rotate(40 65 65)"><rect x="58" y="12" width="14" height="110" rx="7" fill="#5A3420"/><rect x="58" y="12" width="14" height="22" rx="7" fill="#FCEFD2"/><rect x="56" y="92" width="18" height="30" rx="7" fill="#2A1A14"/><rect x="56" y="98" width="18" height="3" fill="#F2C46D"/><rect x="56" y="110" width="18" height="3" fill="#F2C46D"/></g></svg>
+        <svg class="pop" style="--x:78%;--y:10%;--d:0s"><use href="#i-spark"/></svg>
+        <svg class="pop" style="--x:86%;--y:58%;--d:.35s"><use href="#i-spark"/></svg>
+        <svg class="pop" style="--x:56%;--y:84%;--d:.7s"><use href="#i-spark"/></svg>
+        <svg class="pop" style="--x:12%;--y:74%;--d:1.05s"><use href="#i-spark"/></svg>
+        <svg class="pop" style="--x:6%;--y:28%;--d:1.4s"><use href="#i-spark"/></svg>
+        <svg class="pop" style="--x:40%;--y:4%;--d:1.75s"><use href="#i-spark"/></svg>
+      </div>
+      <p class="lead" id="spell-lead">La chimenea está mezclando los nombres…</p>
+      <p class="loading" aria-hidden="true"><i></i><i></i><i></i></p>
+    </section>
+
+    <!-- 4. Pick a gift -->
+    <section id="gifts" class="screen" hidden>
+      <p class="steps"><span class="dots" aria-hidden="true"><i class="on"></i><i class="on"></i><i class="on"></i><i></i></span>Paso 3 de 4</p>
+      <h1 class="title small" id="gifts-title" tabindex="-1"></h1>
+      <p class="lead">Uno de ellos guarda el nombre de tu amigo invisible</p>
+      <div id="gift-grid" class="gift-grid"></div>
+      <p class="hint" id="gifts-hint"></p>
+    </section>
+
+    <!-- 4b. Result -->
+    <section id="result" class="screen" hidden>
+      <p class="kicker">¡Ha llegado tu carta!</p>
+      <div class="card sealed letter reveal">
+        <span class="seal" id="result-seal" aria-hidden="true"></span>
+        <p class="result-for"><span id="result-giver"></span>, te ha tocado…</p>
+        <h1 id="result-name" class="result-name" tabindex="-1"></h1>
+        <p class="secret">¡Shhh! Es un secreto</p>
+        <div class="details">
+          <p><small>Presupuesto</small><strong id="result-budget"></strong></p>
+          <p id="result-date-box"><small>Día del regalo</small><strong id="result-date"></strong></p>
+          <p id="result-place-box"><small>Lugar</small><strong id="result-place"></strong></p>
+        </div>
+      </div>
+      <p class="lead small">Se queda guardado en este móvil para que puedas volver a verlo.</p>
+      <button type="button" class="btn gold big" id="btn-ok">¡Entendido!</button>
+    </section>
+
+    <!-- Errors -->
+    <section id="error" class="screen" hidden>
+      <h1 class="title small" id="error-title" tabindex="-1"></h1>
+      <div class="card">
+        <svg class="sad-flame" aria-hidden="true"><use href="#i-flame"/></svg>
+        <p id="error-text"></p>
+      </div>
+      <button type="button" class="btn gold big" id="btn-error"></button>
+    </section>
+
+    <!-- Admin (#admin, never linked) -->
+    <section id="admin" class="screen top" hidden>
+      <p class="kicker">Solo para el organizador</p>
+      <h1 class="title small" tabindex="-1">Panel del <span>organizador</span></h1>
+      <p class="lead small">Comprueba que el sorteo está bien sin ver quién le ha tocado a quién.</p>
+      <form id="admin-login" class="card stack">
+        <label class="field" id="admin-code-field">Código familiar
+          <input id="admin-code" type="password" autocomplete="off">
+        </label>
+        <label class="field">Clave de administrador
+          <input id="admin-key" type="password" autocomplete="off" required>
+        </label>
+        <button class="btn gold">Entrar</button>
+      </form>
+      <p id="admin-msg" class="admin-msg" role="alert"></p>
+      <div id="admin-panel" class="stack" hidden>
+        <ul id="checks" class="card checks"></ul>
+        <button type="button" class="btn ghost" id="btn-refresh">Actualizar</button>
+        <button type="button" class="btn ghost" id="btn-pairs">Mostrar parejas (¡spoiler!)</button>
+        <table id="pairs" class="pairs" hidden>
+          <thead><tr><th scope="col">Regala</th><th scope="col">A</th><th scope="col">Librado</th></tr></thead>
+          <tbody></tbody>
+        </table>
+        <div class="card stack">
+          <label class="field">Persona
+            <select id="reset-who"></select>
+          </label>
+          <button type="button" class="btn ghost ink" id="btn-reset-one">Reiniciar a una persona</button>
+        </div>
+        <button type="button" class="btn ember" id="btn-reset-all">Reiniciar todo el sorteo</button>
+      </div>
+    </section>
+  </main>
+
+  <!-- The fireplace, at the bottom of every screen -->
+  <footer class="hearth" aria-hidden="true">
+    <svg viewBox="0 0 2400 214" preserveAspectRatio="xMidYMax slice">
+      <defs>
+        <pattern id="bricks" width="108" height="60" patternUnits="userSpaceOnUse">
+          <rect x="2" y="3" width="50" height="26" rx="5" fill="#5E4033"/><rect x="56" y="3" width="50" height="26" rx="5" fill="#5E4033"/>
+          <rect x="-25" y="33" width="50" height="26" rx="5" fill="#7A5644"/><rect x="29" y="33" width="50" height="26" rx="5" fill="#7A5644"/><rect x="83" y="33" width="50" height="26" rx="5" fill="#7A5644"/>
+        </pattern>
+        <pattern id="garland" width="250" height="70" patternUnits="userSpaceOnUse">
+          <path d="M-2 34C40 52 85 52 125 34C165 52 210 52 252 34" stroke="#2F6B4F" stroke-width="12" fill="none"/>
+          <path d="M-2 34C40 52 85 52 125 34C165 52 210 52 252 34" stroke="#3F8A66" stroke-width="4" stroke-dasharray="2 9" fill="none" stroke-linecap="round"/>
+          <circle cx="62" cy="46" r="5" fill="#C8323C"/><circle cx="188" cy="46" r="5" fill="#FFC93C"/><circle cx="125" cy="35" r="4" fill="#FFC93C"/>
+        </pattern>
+        <radialGradient id="embers-glow"><stop offset="0" stop-color="#FFB238"/><stop offset=".5" stop-color="#FF7A2F" stop-opacity=".7"/><stop offset="1" stop-color="#FF7A2F" stop-opacity="0"/></radialGradient>
+      </defs>
+      <rect y="28" width="2400" height="186" fill="#6B4A3A"/>
+      <rect y="28" width="2400" height="186" fill="url(#bricks)"/>
+      <g transform="translate(1105 74)">
+        <path d="M0 140V60C0 27 27 0 60 0H130C163 0 190 27 190 60V140Z" fill="#4A3128"/>
+        <path d="M12 140V64C12 37 34 14 62 14H128C156 14 178 37 178 64V140Z" fill="#160B08"/>
+      </g>
+      <ellipse class="coals" cx="1200" cy="200" rx="90" ry="36" fill="url(#embers-glow)"/>
+      <svg class="flame" x="1139" y="112" width="45" height="68" viewBox="0 0 60 90" overflow="visible" style="--d:0s"><g><use href="#i-flame" width="60" height="90"/></g></svg>
+      <svg class="flame" x="1170" y="92" width="60" height="90" viewBox="0 0 60 90" overflow="visible" style="--d:-.4s"><g><use href="#i-flame" width="60" height="90"/></g></svg>
+      <svg class="flame" x="1207" y="108" width="48" height="72" viewBox="0 0 60 90" overflow="visible" style="--d:-.8s"><g><use href="#i-flame" width="60" height="90"/></g></svg>
+      <g transform="translate(1130 186)">
+        <rect x="6" y="10" width="128" height="16" rx="8" fill="#5A3420"/>
+        <rect x="18" y="2" width="96" height="14" rx="7" transform="rotate(-6 66 9)" fill="#7A4A2C"/>
+        <circle cx="14" cy="18" r="6" fill="#C9935F"/><circle cx="126" cy="18" r="6" fill="#C9935F"/>
+      </g>
+      <g fill="#FFC93C">
+        <circle class="ember" cx="1152" cy="150" r="3" style="--d:0s;--x:10px"/>
+        <circle class="ember" cx="1168" cy="150" r="4" fill="#FF9A4A" style="--d:.4s;--x:-10px"/>
+        <circle class="ember" cx="1184" cy="150" r="2.5" style="--d:.8s;--x:8px"/>
+        <circle class="ember" cx="1200" cy="150" r="3.5" fill="#FF9A4A" style="--d:1.2s;--x:-6px"/>
+        <circle class="ember" cx="1216" cy="150" r="3" style="--d:1.6s;--x:12px"/>
+        <circle class="ember" cx="1232" cy="150" r="4" fill="#FF9A4A" style="--d:2s;--x:-8px"/>
+        <circle class="ember" cx="1246" cy="150" r="2.5" style="--d:2.4s;--x:6px"/>
+      </g>
+      <rect x="-10" y="14" width="2420" height="22" rx="6" fill="#4A3128" stroke="#F2C46D" stroke-opacity=".7" stroke-width="2"/>
+      <rect y="18" width="2400" height="50" fill="url(#garland)"/>
+      <svg class="stocking" x="1036" y="32" width="36" height="58" viewBox="0 0 36 58" overflow="visible" style="--d:0s"><g><path d="M6 8H24V36C24 36 34 38 34 47C34 54 28 57 22 56L8 50C3 48 2 44 4 40L6 36Z" fill="#C8323C"/><rect x="3" y="2" width="24" height="12" rx="5" fill="#FCEFD2"/></g></svg>
+      <svg class="stocking" x="1082" y="32" width="36" height="58" viewBox="0 0 36 58" overflow="visible" style="--d:-.6s"><g><path d="M6 8H24V36C24 36 34 38 34 47C34 54 28 57 22 56L8 50C3 48 2 44 4 40L6 36Z" fill="#2F6B4F"/><rect x="3" y="2" width="24" height="12" rx="5" fill="#FCEFD2"/></g></svg>
+      <svg class="stocking" x="1304" y="32" width="36" height="58" viewBox="0 0 36 58" overflow="visible" style="--d:-1.2s"><g><path d="M6 8H24V36C24 36 34 38 34 47C34 54 28 57 22 56L8 50C3 48 2 44 4 40L6 36Z" fill="#6B3FA0"/><rect x="3" y="2" width="24" height="12" rx="5" fill="#FCEFD2"/></g></svg>
+      <svg class="stocking" x="1346" y="32" width="36" height="58" viewBox="0 0 36 58" overflow="visible" style="--d:-1.8s"><g><path d="M6 8H24V36C24 36 34 38 34 47C34 54 28 57 22 56L8 50C3 48 2 44 4 40L6 36Z" fill="#C8323C"/><rect x="3" y="2" width="24" height="12" rx="5" fill="#FCEFD2"/></g></svg>
+    </svg>
+  </footer>
+
+  <!-- Confirm sheet: native modal dialog traps focus and closes with Escape -->
+  <dialog id="sheet" aria-labelledby="sheet-text">
+    <form method="dialog" class="sheet-body">
+      <span class="seal" id="sheet-seal" aria-hidden="true" hidden></span>
+      <p id="sheet-lead" class="sheet-lead" hidden></p>
+      <p id="sheet-text" class="sheet-text"></p>
+      <p id="sheet-note" class="sheet-note" hidden></p>
+      <label class="field" id="sheet-field" hidden>Escribe la palabra
+        <input id="sheet-input" autocomplete="off" autocapitalize="characters">
+      </label>
+      <button value="yes" class="btn ember big" id="sheet-yes">Sí</button>
+      <button value="no" class="btn ghost ink big" id="sheet-no" autofocus>No</button>
+    </form>
+  </dialog>
+</body>
+</html>
