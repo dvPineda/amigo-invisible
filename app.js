@@ -7,7 +7,6 @@ const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)');
 
 const KEY_CODE = 'ai-family-code';
 const KEY_RESULT = 'ai-result';
-const KEY_MUSIC = 'ai-music';
 const TITLES = /^(tito|tita|primo|prima|abuelo|abuela)$/i;
 // [box, lid, ribbon]. Always 5 gifts, whoever is left: the count must not hint at anything.
 const GIFT_COLORS = [
@@ -72,21 +71,15 @@ function nameCard(name) {
   return b;
 }
 
-// ---------------------------------------------------------------- music (off unless the person turns it on)
+// ---------------------------------------------------------------- music (always starts off: a tap on the switch is what lets the browser play sound)
 
 function setMusic(on) {
-  localStorage.setItem(KEY_MUSIC, on ? '1' : '0');
   document.querySelectorAll('[data-music]').forEach((b) => b.setAttribute('aria-pressed', String(on)));
   if (on) music.start(); else music.stop();
 }
 document.querySelectorAll('[data-music]').forEach((b) => {
   b.addEventListener('click', () => setMusic(b.getAttribute('aria-pressed') !== 'true'));
 });
-if (localStorage.getItem(KEY_MUSIC) === '1') {
-  // Browsers block sound until a tap, so resume on the first one.
-  document.querySelectorAll('[data-music]').forEach((b) => b.setAttribute('aria-pressed', 'true'));
-  addEventListener('pointerdown', () => { if (localStorage.getItem(KEY_MUSIC) === '1') music.start(); }, { once: true, capture: true });
-}
 
 function savedResult() {
   try {

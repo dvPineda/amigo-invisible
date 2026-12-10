@@ -120,7 +120,7 @@ p { margin: 0; }
 /* Each flame/stocking is a nested <svg>, so these pivots are in its own viewBox. */
 .flame g { transform-origin: 30px 90px; }
 .stocking g { transform-origin: 18px 0; }
-.ember { opacity: 0; transform-box: fill-box; }
+.hearth .ember { opacity: 0; transform-box: fill-box; }  /* scoped: .btn.ember buttons share the class name */
 
 /* ---------------------------------------------------------------- layout */
 
@@ -407,7 +407,7 @@ dialog::backdrop { background: rgb(11 6 24 / .6); }
   }
   .hearth::before, .coals { animation: glow 2.4s ease-in-out infinite; }
   @keyframes glow { 0%, 100% { opacity: 1; } 20% { opacity: .7; } 40% { opacity: 1; } 65% { opacity: .8; } }
-  .ember { animation: rise 2.8s ease-out infinite; animation-delay: var(--d); }
+  .hearth .ember { animation: rise 2.8s ease-out infinite; animation-delay: var(--d); }
   @keyframes rise {
     0% { opacity: 0; transform: translate(0, 0); }
     10% { opacity: 1; }
