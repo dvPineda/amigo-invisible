@@ -1,5 +1,6 @@
 import { SUPABASE_URL, SUPABASE_ANON_KEY, YEAR, BUDGET, ORGANIZER, EVENT_DATE, EVENT_PLACE } from './config.js';
 import * as music from './music.js';
+import * as sfx from './sfx.js';
 
 const $ = (sel) => document.querySelector(sel);
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -303,12 +304,15 @@ async function startGifts(noBanNeeded = false) {
   fillOrbit();
   lead.textContent = noBanNeeded ? 'Esta vez no hace falta librarse de nadie… ¡Mezclando los nombres!' : 'Mezclando los nombres…';
   show('spell');
+  sfx.twinkle(3.2);
   await sleep(3200);
   lead.textContent = 'Echando polvo de estrellas…';
   magic.classList.add('suck');  // names fly into the wand one by one (see .magic.suck .slip)
+  sfx.zips(state.names.length, 0.1);
   await sleep(state.names.length * 100 + 900);
   lead.textContent = '¡Abracadabra!';
   magic.classList.add('flash');
+  sfx.abracadabra();
   await sleep(900);
   renderGifts();
 }
@@ -373,11 +377,14 @@ async function renderGifts(intro = true) {
   }
   show('gifts');
   if (motion) {
+    sfx.drops(gifts.length, 0.45, 0.25);  // as each one lands
     await sleep(1800);
     grid.classList.remove('arriving');  // moving a node restarts its CSS animations: drop only once
     title.replaceChildren('¡', el('span', null, 'Barajando'), ' los regalos!');
+    sfx.riffle(0.65);
     await shuffleGifts(grid, [[0, 4], [1, 3]]);
     await sleep(120);
+    sfx.riffle(0.65);
     await shuffleGifts(grid, [[0, 2], [3, 4]]);
   } else if (intro) {
     await sleep(800);
@@ -423,6 +430,7 @@ async function openGift(box) {
   });
   $('#gifts-title').replaceChildren('¡', el('span', null, 'Abriendo'), '…!');
   $('#gifts-hint').textContent = '';  // the stage shows the captions now; this one would ghost through the dark
+  const roll = sfx.drumroll();
   let receiver;
   try {
     // The box is just for fun: the server picks. The spotlight and the shake are the suspense.
@@ -431,10 +439,13 @@ async function openGift(box) {
       spotlight(box).then(() => { box.classList.add('shake'); $('#stage-text').textContent = '¡Que no mire nadie!'; return sleep(1500); }),
     ]);
   } catch (e) {
+    roll.stop();
     lightsOn();
     return showError(e, () => renderGifts(false));  // retry without replaying the intro
   }
   localStorage.setItem(KEY_RESULT, JSON.stringify({ year: YEAR, giver: state.giver, receiver }));
+  roll.stop();
+  sfx.tada();
   box.classList.replace('shake', 'open');
   $('#stage-text').textContent = '¡Tachán!';
   if (!reduceMotion.matches) {

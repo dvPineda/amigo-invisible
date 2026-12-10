@@ -256,39 +256,31 @@ main { position: relative; z-index: 1; flex: 1; display: flex; flex-direction: c
 
 /* ---------------------------------------------------------------- name chips */
 
-#people { display: flex; flex-direction: column; gap: 54px; }  /* room for each house's roof */
+#people { display: flex; flex-direction: column; gap: 26px; }
+.family .chips { grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); }  /* two per row inside a house card */
 .family h2 {
-  margin: 0 0 8px 2px; font-size: 17px; font-weight: 700; text-align: left; color: var(--ink);
+  margin: 0 0 10px; min-height: 30px; font-size: 17px; font-weight: 700; text-align: left; color: var(--ink);
   display: flex; flex-wrap: wrap; align-items: center; column-gap: 8px; row-gap: 0;
 }
 .house-icon {
   width: 30px; height: 30px; border-radius: 50%; flex: none;
   display: grid; place-items: center; font-size: 17px; line-height: 1;
-  background: #FFFDF6;
-  box-shadow: inset 0 0 0 2px var(--fam, #F2B447);
 }
 
-/* Each house is a little house: a tinted card with a snowy gabled roof and a chimney.
-   Two masks (roof + chimney, and snow) so the roof can take the house colour from --fam. */
+/* Each house is a card with its round badge sitting in a notch cut into the top-left corner:
+   the badge's ring is painted in the parent card's colour, so it looks cut out of the border. */
 .family[class*="fam-"] {
-  position: relative; padding: 12px 10px 12px;
-  border-radius: 4px 4px 18px 18px;
-  background: color-mix(in srgb, var(--fam) 14%, #FFF8E8);
-  border: 2px solid color-mix(in srgb, var(--fam) 50%, transparent);
+  position: relative; padding: 14px 10px 10px; border-radius: 22px;
+  background: color-mix(in srgb, var(--fam) 13%, #FFF8E8);
+  border: 2.5px solid color-mix(in srgb, var(--fam) 70%, transparent);
 }
-.family[class*="fam-"]::before, .family[class*="fam-"]::after {
-  content: ''; position: absolute; left: -10px; right: -10px; bottom: calc(100% - 2px); height: 48px;
-  -webkit-mask: var(--shape) center / 100% 100% no-repeat; mask: var(--shape) center / 100% 100% no-repeat;
-  pointer-events: none;
+.family[class*="fam-"] h2 { padding-left: 40px; }
+.family[class*="fam-"] .house-icon {
+  position: absolute; left: -12px; top: -12px; width: 46px; height: 46px; font-size: 22px;
+  background: radial-gradient(circle at 35% 30%, color-mix(in srgb, var(--fam) 55%, #fff), var(--fam));
+  box-shadow: 0 0 0 6px var(--parch), 0 0 0 8.5px color-mix(in srgb, var(--fam) 70%, transparent), 0 4px 10px rgb(59 35 20 / .25);
 }
-.family[class*="fam-"]::before {  /* roof and chimney */
-  --shape: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 300 36' preserveAspectRatio='none'%3E%3Cpath d='M0 36L150 5L300 36Z'/%3E%3Crect x='224' y='4' width='18' height='26'/%3E%3C/svg%3E");
-  background: color-mix(in srgb, var(--fam) 80%, #3B2314);
-}
-.family[class*="fam-"]::after {  /* snow along the roof and on the chimney */
-  --shape: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 300 36' preserveAspectRatio='none'%3E%3Cpath d='M0 36L150 5L300 36L292 36L150 12L8 36Z'/%3E%3Crect x='221' y='1' width='24' height='6' rx='3'/%3E%3C/svg%3E");
-  background: #FFFDF6;
-}
+.family[class*="fam-"] .house-parents { padding-left: 0; }
 .house-parents { flex-basis: 100%; padding-left: 38px; font-size: 14px; font-weight: 500; color: rgb(59 35 20 / .7); }
 
 /* Abuela: the star on top of the tree, not a group of one. */
