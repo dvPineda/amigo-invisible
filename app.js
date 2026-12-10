@@ -120,7 +120,7 @@ $('#sheet').addEventListener('click', (e) => { if (e.target === e.currentTarget)
 
 // ---------------------------------------------------------------- state
 
-const state = { giver: null, ban: null };
+const state = { giver: null, ban: null, names: [] };
 
 // ---------------------------------------------------------------- errors
 
@@ -202,6 +202,7 @@ function groupTitle(fam, star) {
 }
 
 function renderPeople(people) {
+  state.names = people.map((p) => p.name);  // for the spell's name orbit
   const families = [...new Set(people.map((p) => p.family))];
   let house = 0;
   $('#people').replaceChildren(...families.map((fam) => {
@@ -278,13 +279,61 @@ $('#btn-ban-clear').addEventListener('click', () => selectBan(null));
 
 // ---------------------------------------------------------------- 3b. the spell, 4. pick a gift
 
+// Everyone's first names in two rings around the magic circle (long names outside).
+function fillOrbit() {
+  const short = state.names.map((n) => n.split(' ').filter((w) => !TITLES.test(w)).join(' ') || n);
+  const byLength = short.map((n, i) => ({ n, i })).sort((a, b) => b.n.length - a.n.length);
+  const outer = Math.ceil(byLength.length / 2);
+  $('#orbit').replaceChildren(...byLength.map(({ n, i }, k) => {
+    const ring = k < outer ? 0 : 1;
+    const count = ring ? byLength.length - outer : outer;
+    const angle = ((ring ? k - outer + 0.5 : k) * 360) / count;
+    const slip = el('span', ring ? 'slip inner' : 'slip');
+    slip.style.cssText = `--a:${angle}deg;--i:${i}`;
+    slip.append(el('i', null, n));
+    return slip;
+  }));
+}
+
+// The spell in 3 acts: names orbit, get sucked into the circle, golden flash.
 async function startGifts(noBanNeeded = false) {
-  $('#spell-lead').textContent = noBanNeeded
-    ? 'Esta vez no hace falta librarse de nadie. ¡La chimenea mezcla los nombres!'
-    : 'La chimenea está mezclando los nombres…';
+  const lead = $('#spell-lead');
+  const magic = $('#spell .magic');
+  magic.classList.remove('suck', 'flash');
+  fillOrbit();
+  lead.textContent = noBanNeeded ? 'Esta vez no hace falta librarse de nadie… ¡Mezclando los nombres!' : 'Mezclando los nombres…';
   show('spell');
-  await sleep(1800);
+  await sleep(1500);
+  lead.textContent = 'Echando polvo de estrellas…';
+  magic.classList.add('suck');
+  await sleep(1500);
+  lead.textContent = '¡Abracadabra!';
+  magic.classList.add('flash');
+  await sleep(900);
   renderGifts();
+}
+
+// Swap gifts in pairs, animating each from its old spot along a little arc (FLIP).
+async function shuffleGifts(grid, pairs) {
+  const items = [...grid.children];
+  const before = new Map(items.map((b) => [b, b.getBoundingClientRect()]));
+  const order = items.slice();
+  for (const [a, b] of pairs) [order[a], order[b]] = [order[b], order[a]];
+  grid.append(...order);
+  for (const b of items) {
+    const r0 = before.get(b);
+    const r1 = b.getBoundingClientRect();
+    const dx = r0.left - r1.left;
+    const dy = r0.top - r1.top;
+    if (!dx && !dy) continue;
+    const lift = dx > 0 ? -36 : 36;  // the two gifts of a pair pass above and below each other
+    b.animate([
+      { transform: `translate(${dx}px, ${dy}px)` },
+      { transform: `translate(${dx / 2}px, ${dy / 2 + lift}px) scale(1.1)`, offset: 0.5 },
+      { transform: 'none' },
+    ], { duration: 650, easing: 'ease-in-out' });
+  }
+  await sleep(700);
 }
 
 function giftSvg() {
@@ -300,19 +349,44 @@ function giftSvg() {
   return svg;
 }
 
-function renderGifts() {
-  $('#gifts-title').replaceChildren('¡Elige un ', el('span', null, 'regalo'), '!');
-  $('#gifts-hint').textContent = 'Toca uno para abrirlo';
-  $('#gift-grid').replaceChildren(...GIFT_COLORS.map(([box, lid, rib], i) => {
+// intro: gifts drop down the chimney one by one, then swap places twice. Taps wait until they settle.
+async function renderGifts(intro = true) {
+  const grid = $('#gift-grid');
+  const title = $('#gifts-title');
+  const hint = $('#gifts-hint');
+  const motion = intro && !reduceMotion.matches;
+  const gifts = GIFT_COLORS.map(([box, lid, rib], i) => {
     const b = el('button', 'gift');
     b.type = 'button';
-    b.setAttribute('aria-label', `Regalo ${i + 1}`);
+    b.disabled = intro;
     b.style.cssText = `--box:${box};--lid:${lid};--rib:${rib};--i:${i}`;
     b.append(giftSvg());
     b.addEventListener('click', () => openGift(b));
     return b;
-  }));
+  });
+  grid.replaceChildren(...gifts);
+  grid.classList.remove('ready');
+  grid.classList.toggle('arriving', motion);
+  if (intro) {
+    title.replaceChildren('¡Los ', el('span', null, 'regalos'), ' bajan por la chimenea!');
+    hint.textContent = 'Espera un momentito…';
+  }
   show('gifts');
+  if (motion) {
+    await sleep(1800);
+    grid.classList.remove('arriving');  // moving a node restarts its CSS animations: drop only once
+    title.replaceChildren('¡', el('span', null, 'Barajando'), ' los regalos!');
+    await shuffleGifts(grid, [[0, 4], [1, 3]]);
+    await sleep(120);
+    await shuffleGifts(grid, [[0, 2], [3, 4]]);
+  } else if (intro) {
+    await sleep(800);
+  }
+  title.replaceChildren('¡Elige un ', el('span', null, 'regalo'), '!');
+  hint.textContent = 'Toca uno para abrirlo';
+  [...grid.children].forEach((b, i) => { b.setAttribute('aria-label', `Regalo ${i + 1}`); b.disabled = false; });
+  grid.classList.remove('arriving');
+  grid.classList.add('ready');
 }
 
 async function openGift(box) {
@@ -331,7 +405,7 @@ async function openGift(box) {
       sleep(1200),
     ]);
   } catch (e) {
-    return showError(e, renderGifts);
+    return showError(e, () => renderGifts(false));  // retry without replaying the intro
   }
   localStorage.setItem(KEY_RESULT, JSON.stringify({ year: YEAR, giver: state.giver, receiver }));
   box.classList.replace('shake', 'open');
