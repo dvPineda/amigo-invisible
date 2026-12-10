@@ -289,13 +289,13 @@ function fillOrbit() {
     const count = ring ? byLength.length - outer : outer;
     const angle = ((ring ? k - outer + 0.5 : k) * 360) / count;
     const slip = el('span', ring ? 'slip inner' : 'slip');
-    slip.style.cssText = `--a:${angle}deg;--i:${i}`;
+    slip.style.cssText = `--a:${angle}deg;--i:${i};--rev:${byLength.length - 1 - i}`;  // --rev: last to appear goes in first
     slip.append(el('i', null, n));
     return slip;
   }));
 }
 
-// The spell in 3 acts: names orbit, get sucked into the circle, golden flash.
+// The spell in 3 acts: names orbit, fly into the wand one by one, golden flash.
 async function startGifts(noBanNeeded = false) {
   const lead = $('#spell-lead');
   const magic = $('#spell .magic');
@@ -303,10 +303,10 @@ async function startGifts(noBanNeeded = false) {
   fillOrbit();
   lead.textContent = noBanNeeded ? 'Esta vez no hace falta librarse de nadie… ¡Mezclando los nombres!' : 'Mezclando los nombres…';
   show('spell');
-  await sleep(1500);
+  await sleep(3200);
   lead.textContent = 'Echando polvo de estrellas…';
-  magic.classList.add('suck');
-  await sleep(1500);
+  magic.classList.add('suck');  // names fly into the wand one by one (see .magic.suck .slip)
+  await sleep(state.names.length * 100 + 900);
   lead.textContent = '¡Abracadabra!';
   magic.classList.add('flash');
   await sleep(900);
@@ -389,33 +389,63 @@ async function renderGifts(intro = true) {
   grid.classList.add('ready');
 }
 
+// Lights out: the chosen gift moves from its spot to the middle of a dark stage, under a spotlight.
+// It is moved into #stage (page level) so the dark covers everything, fireplace included.
+async function spotlight(box) {
+  const stage = $('#stage');
+  const r = box.getBoundingClientRect();
+  const holder = el('div', 'gift-holder');  // keeps the other gifts where they are
+  holder.style.width = `${r.width}px`;
+  box.replaceWith(holder);
+  Object.assign(box.style, { position: 'fixed', left: `${r.left}px`, top: `${r.top}px`, width: `${r.width}px`, height: `${r.height}px`, margin: '0' });
+  $('#stage-text').textContent = '¡Abriendo…!';
+  stage.prepend(box);
+  stage.hidden = false;
+  stage.getBoundingClientRect();  // let the fade start from transparent
+  stage.classList.add('on');
+  const dx = innerWidth / 2 - (r.left + r.width / 2);
+  const dy = innerHeight * 0.44 - (r.top + r.height / 2);
+  const scale = Math.min(1.8, (innerWidth * 0.5) / r.width);
+  await box.animate([{ transform: 'none' }, { transform: `translate(${dx}px, ${dy}px) scale(${scale})` }],
+    { duration: reduceMotion.matches ? 0 : 900, easing: 'cubic-bezier(.3, 1.2, .5, 1)', fill: 'forwards' }).finished;
+}
+
+function lightsOn() {
+  const stage = $('#stage');
+  stage.classList.remove('on');
+  setTimeout(() => { stage.hidden = true; stage.querySelectorAll('.gift').forEach((g) => g.remove()); }, 600);
+}
+
 async function openGift(box) {
   document.querySelectorAll('.gift').forEach((b) => {
     b.disabled = true;
     if (b !== box) b.classList.add('dim');
   });
-  box.classList.add('shake');
   $('#gifts-title').replaceChildren('¡', el('span', null, 'Abriendo'), '…!');
-  $('#gifts-hint').textContent = '¡Que no mire nadie!';
+  $('#gifts-hint').textContent = '';  // the stage shows the captions now; this one would ghost through the dark
   let receiver;
   try {
-    // The box is just for fun: the server picks. At least 1.2 s of suspense.
+    // The box is just for fun: the server picks. The spotlight and the shake are the suspense.
     [receiver] = await Promise.all([
       rpc('draw', { p_family_code: familyCode(), p_year: YEAR, p_giver: state.giver, p_ban: state.ban }),
-      sleep(1200),
+      spotlight(box).then(() => { box.classList.add('shake'); $('#stage-text').textContent = '¡Que no mire nadie!'; return sleep(1500); }),
     ]);
   } catch (e) {
+    lightsOn();
     return showError(e, () => renderGifts(false));  // retry without replaying the intro
   }
   localStorage.setItem(KEY_RESULT, JSON.stringify({ year: YEAR, giver: state.giver, receiver }));
   box.classList.replace('shake', 'open');
+  $('#stage-text').textContent = '¡Tachán!';
   if (!reduceMotion.matches) {
     await sleep(400);
     const colors = ['#FFC93C', '#C8323C', '#8FF0E0', '#2F6B4F', '#FF7A2F', '#FCEFD2'];
-    window.confetti?.({ particleCount: 150, spread: 100, origin: { y: 0.6 }, colors });
-    setTimeout(() => window.confetti?.({ particleCount: 80, spread: 140, origin: { y: 0.4 }, colors }), 300);
+    window.confetti?.({ particleCount: 150, spread: 100, origin: { y: 0.44 }, colors });
+    setTimeout(() => window.confetti?.({ particleCount: 80, spread: 140, origin: { y: 0.35 }, colors }), 300);
+    await sleep(500);
   }
   showResult(state.giver, receiver);
+  lightsOn();
 }
 
 // ---------------------------------------------------------------- result

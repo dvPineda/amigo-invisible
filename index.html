@@ -315,6 +315,12 @@
   </footer>
 
   <!-- Confirm sheet: native modal dialog traps focus and closes with Escape -->
+  <!-- Lights out for the reveal: the chosen gift is moved here, under a spotlight. -->
+  <div id="stage" class="stage" hidden>
+    <div class="spot" aria-hidden="true"></div>
+    <p class="stage-text" id="stage-text" aria-live="polite"></p>
+  </div>
+
   <dialog id="sheet" aria-labelledby="sheet-text">
     <form method="dialog" class="sheet-body">
       <span class="seal" id="sheet-seal" aria-hidden="true" hidden></span>
