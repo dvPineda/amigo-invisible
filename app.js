@@ -9,10 +9,10 @@ const KEY_CODE = 'ai-family-code';
 const KEY_RESULT = 'ai-result';
 const KEY_MUSIC = 'ai-music';
 const TITLES = /^(tito|tita|primo|prima|abuelo|abuela)$/i;
-// [box, lid, ribbon]
+// [box, lid, ribbon]. Always 5 gifts, whoever is left: the count must not hint at anything.
 const GIFT_COLORS = [
   ['#C8323C', '#E0525A', '#FFC93C'], ['#2F6B4F', '#3F8A66', '#FCEFD2'], ['#6B3FA0', '#8556BF', '#8FF0E0'],
-  ['#F2B447', '#FFD46E', '#C8323C'], ['#2B5DA8', '#3F75C4', '#FFC93C'], ['#D24A14', '#F26A22', '#FCEFD2'],
+  ['#F2B447', '#FFD46E', '#C8323C'], ['#2B5DA8', '#3F75C4', '#FFC93C'],
 ];
 const SVG_NS = 'http://www.w3.org/2000/svg';
 
@@ -244,7 +244,7 @@ async function chooseBan(giver) {
   $('#ban-list').replaceChildren(...options.map((name) => {
     const card = nameCard(name);
     card.setAttribute('aria-pressed', 'false');
-    card.addEventListener('click', () => selectBan(name));
+    card.addEventListener('click', () => selectBan(state.ban === name ? null : name));  // tap again to undo
     return card;
   }));
   selectBan(null);
@@ -256,15 +256,15 @@ function selectBan(name) {
   document.querySelectorAll('#ban-list .chip').forEach((c) => {
     c.setAttribute('aria-pressed', String(c.dataset.name === name));
   });
-  $('#ban-name').textContent = name ?? '';
-  $('#ban-who').textContent = name ?? '';
-  $('#btn-no-ban').hidden = !!name;
-  $('#ban-chosen').hidden = !name;
+  const go = $('#btn-ban-go');
+  go.classList.toggle('gold', !name);
+  go.classList.toggle('ember', !!name);
+  go.textContent = name ? `Librarme de ${name}` : '¡No, que decida la magia!';
+  $('#btn-ban-clear').hidden = !name;
 }
 
-$('#btn-no-ban').addEventListener('click', () => { state.ban = null; startGifts(); });
-$('#btn-ban-change').addEventListener('click', () => selectBan(null));
-$('#btn-ban-ok').addEventListener('click', () => startGifts());
+$('#btn-ban-go').addEventListener('click', () => startGifts());
+$('#btn-ban-clear').addEventListener('click', () => selectBan(null));
 
 // ---------------------------------------------------------------- 3b. the spell, 4. pick a gift
 

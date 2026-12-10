@@ -167,11 +167,10 @@
           <p class="legend">Padres e hijos nunca se regalan entre sí, así que no hace falta elegirlos.</p>
         </div>
       </div>
-      <button type="button" class="btn gold big" id="btn-no-ban">¡No, que decida la magia!</button>
-      <div class="stack" id="ban-chosen" hidden>
-        <p class="chosen"><svg class="ico spin" aria-hidden="true"><use href="#i-spark"/></svg> <span>Has elegido a <span id="ban-who"></span></span></p>
-        <button type="button" class="btn ember big" id="btn-ban-ok">Librarme de <span id="ban-name"></span></button>
-        <button type="button" class="btn ghost big" id="btn-ban-change">Cambiar</button>
+      <!-- Always visible at the bottom: the same button changes from "let magic decide" to "free me from X". -->
+      <div class="actionbar">
+        <button type="button" class="btn gold big" id="btn-ban-go">¡No, que decida la magia!</button>
+        <button type="button" class="btn ghost big" id="btn-ban-clear" hidden>Mejor no librarme de nadie</button>
       </div>
     </section>
 
