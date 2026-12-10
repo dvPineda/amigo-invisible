@@ -186,10 +186,27 @@ async function loadPeople() {
   }
 }
 
+// Groups come from the database as "house · parents". Only house names live here
+// (docs/ is public); people's names always come from the database.
+const STAR = 'La estrella de la familia';
+const HOUSE_ICONS = { 'Casa del Acebo': '🌿', 'Casa del Abeto': '🌲', 'Casa del Cascabel': '🔔', 'Casa del Turrón': '🍪' };
+
+function groupTitle(fam, star) {
+  const [house, parents] = fam.split(' · ');
+  const icon = () => { const s = el('span', 'house-icon', star ? '⭐' : HOUSE_ICONS[house] ?? '🎁'); s.setAttribute('aria-hidden', 'true'); return s; };
+  const h2 = el('h2');
+  h2.append(icon(), el('span', 'house-name', house));
+  if (star) h2.append(icon());
+  if (parents) h2.append(el('small', 'house-parents', parents));
+  return h2;
+}
+
 function renderPeople(people) {
   const families = [...new Set(people.map((p) => p.family))];
-  $('#people').replaceChildren(...families.map((fam, i) => {
-    const group = el('div', `family fam-${i}`);
+  let house = 0;
+  $('#people').replaceChildren(...families.map((fam) => {
+    const star = fam === STAR;
+    const group = el('div', star ? 'family top-star' : `family fam-${house++ % 5}`);
     const list = el('div', 'chips');
     for (const p of people.filter((x) => x.family === fam)) {
       const card = nameCard(p.name);
@@ -204,7 +221,7 @@ function renderPeople(people) {
       }
       list.append(card);
     }
-    group.append(el('h2', null, fam), list);
+    group.append(groupTitle(fam, star), list);
     return group;
   }));
 }
